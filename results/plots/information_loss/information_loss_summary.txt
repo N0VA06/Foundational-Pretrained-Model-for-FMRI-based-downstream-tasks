@@ -1,0 +1,28 @@
+══════════════════════════════════════════════════════════════════════
+  PANDA fMRI — Information Loss Diagnostic Summary
+══════════════════════════════════════════════════════════════════════
+
+  Mutual Information — Age Retention Ratio (I(feat;age)/I(feat;cond))
+  ────────────────────────────────────────────────────────────
+  ConvNeXt        ratio=1.294    good
+  ViT             ratio=1.164    good
+  Graphormer      ratio=1.087    good
+  ResNet50        ratio=1.052    good
+  BrainLM         ratio=1.052    good
+  ResNet3D        ratio=0.982    good
+  SwinUNETR       ratio=0.965    good
+  BioMedCLIP      ratio=0.889    good
+  FM-MAE          ratio=0.848    good
+  DenseNet        ratio=0.804    good
+  GCN-FC          ratio=0.642    moderate
+  Swin            ratio=0.618    moderate
+
+  Layer Probe — AUC by Depth
+  ────────────────────────────────────────────────────────────
+  stem        age_group=0.617
+  layer1      age_group=0.837
+  layer2      age_group=0.719
+  layer3      age_group=0.917
+  layer4      age_group=0.771
+
+══════════════════════════════════════════════════════════════════════

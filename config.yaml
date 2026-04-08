@@ -1,0 +1,140 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+#  PANDA fMRI — Latent Representation Evaluation  (config.yaml)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ── Project root (relative paths resolved from here) ─────────────────────────
+project_root: "."
+
+# ── Data roots ────────────────────────────────────────────────────────────────
+data:
+  # Raw BIDS dataset — events.tsv files live here
+  raw_bids:         "/media/nova/bsp_project/data/ds005366"
+
+  # Preprocessed outputs (BOLD .nii.gz, confounds, masks, participants.tsv)
+  preprocessed:     "/media/nova/bsp_project/datas"
+
+  # Derived paths under preprocessed root (do not change)
+  bold_root:        "/media/nova/bsp_project/datas/func/bold"
+  confounds_root:   "/media/nova/bsp_project/datas/func/confounds"
+  masks_root:       "/media/nova/bsp_project/datas/func/masks"
+  participants_tsv: "/media/nova/bsp_project/datas/participants.tsv"
+
+  # This pipeline's output directories
+  processed_dir:    "data/processed"
+  metadata_dir:     "data/metadata"
+  features_base:    "features"
+
+# ── Pretrained model paths (local) ────────────────────────────────────────────
+models:
+  # ── fMRI domain (timeseries input) ─────────────────────────────────────────
+  brainlm:    "models/brainlm"
+  fm_mae:     "models/fm_mae"
+
+  # ── 2D slice models ─────────────────────────────────────────────────────────
+  resnet50:   "models/ResNet50/resnet50.pth"
+  vit:        "models/ViT"
+  swin:       "models/Swin"
+  convnext:   "models/ConvNeXt"
+  densenet:   "models/DenseNet121/densenet121.pth"
+  biomedclip: "models/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224"
+
+  # ── 3D volume models ─────────────────────────────────────────────────────────
+  resnet3d:   "models/ResNet3D/resnet3d.pth"
+  swinunetr:  "models/SwinUNETR/swinunetr_ssl.pt"
+
+  # ── Graph models ─────────────────────────────────────────────────────────────
+  graphormer: "models/clefourrier-graphormer-base-pcqm4mv1"
+  gcn_fc:     ""   # no weights — computed from FC at runtime
+
+# ── GLM parameters ────────────────────────────────────────────────────────────
+glm:
+  t_r:            2.0       # fallback TR if NIfTI header is missing
+  smoothing_fwhm: 6.0       # mm
+  hrf_model:      "spm"
+  high_pass:      0.01      # Hz
+  noise_model:    "ar1"
+  overwrite:      false     # set true to recompute existing zmaps
+  n_jobs:         4
+
+# ── fMRI preprocessing (post-GLM tensor preparation) ─────────────────────────
+preprocessing:
+  target_shape:  [64, 64, 64]   # (D, H, W) volumetric resize target
+  slice_size:    224             # pixels — ortho-slice size for 2-D models
+  zmap_clip:     6.0             # clip ±6σ before normalising
+  n_parcels:     48              # Harvard-Oxford parcel count
+
+# ── Confound columns (global_signal intentionally excluded) ───────────────────
+confounds:
+  columns:
+    - trans_x
+    - trans_y
+    - trans_z
+    - rot_x
+    - rot_y
+    - rot_z
+    - trans_x_derivative1
+    - trans_y_derivative1
+    - trans_z_derivative1
+    - rot_x_derivative1
+    - rot_y_derivative1
+    - rot_z_derivative1
+    - white_matter
+    - csf
+
+# ── Label mapping ─────────────────────────────────────────────────────────────
+labels:
+  healthy:  0
+  epilepsy: 1
+  exclude_conditions: ["Tumor", "Unknown"]
+
+# ── Feature extraction ────────────────────────────────────────────────────────
+extraction:
+  batch_size:  4
+  device:      "cuda"     # "cpu" if no GPU
+  num_workers: 2
+
+# ── Downstream classifiers ────────────────────────────────────────────────────
+classifiers:
+  - logistic_regression
+  - linear_svm
+  - random_forest
+  - mlp
+
+# ── Evaluation ────────────────────────────────────────────────────────────────
+evaluation:
+  cv_folds:       5
+  test_size:      0.20
+  random_state:   42
+  pca_components: 256
+
+# ── Output paths ──────────────────────────────────────────────────────────────
+results:
+  metrics_dir: "results/metrics"
+  plots_dir:   "results/plots"
+  tables_dir:  "results/tables"
+  logs_dir:    "experiments/logs"
+
+# ── Timeseries config (for BrainLM, fm_mae, GCN-FC) ─────────────────────────
+timeseries:
+  t_max:    120    # max timepoints to use per subject (truncate/pad)
+
+# ── GCN-FC config ─────────────────────────────────────────────────────────────
+gcn:
+  hidden_dim: 128
+  out_dim:    256
+  threshold:  0.20   # |r| > threshold → edge in FC graph
+
+# ── Downstream tasks ─────────────────────────────────────────────────────────
+tasks:
+  - name:       "condition"        # Healthy vs Epilepsy
+    label_col:  "label"            # 0=Healthy 1=Epilepsy
+    n_classes:  2
+    class_names: ["Healthy", "Epilepsy"]
+
+  - name:       "age_group"        # Child vs Adult vs Elderly
+    label_col:  "age_group"        # mapped: Child=0 Adult=1 Elderly=2
+    n_classes:  3
+    class_names: ["Child", "Adult", "Elderly"]
+
+# ── Reproducibility ───────────────────────────────────────────────────────────
+seed: 42
